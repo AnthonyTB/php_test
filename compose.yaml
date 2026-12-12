@@ -17,6 +17,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      seed:
+        condition: service_completed_successfully
     command:
       - sh
       - -ec
@@ -45,6 +47,37 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+
+   # Builds seed.sql from original_order_seed.sql, filling shipdate_expected from the dates in each order's comments.
+  generate:
+    image: php:8.4-cli
+    volumes:
+      - ./generate_validated_order_seed.php:/opt/generate_validated_order_seed.php:ro
+      - ./original_order_seed.sql:/opt/original_order_seed.sql:ro
+      - ./laravel/database/sql:/sql
+    command: ["php", "/opt/generate_validated_order_seed.php", "/opt/original_order_seed.sql", "/sql/seed.sql"]
+
+  seed:
+    image: mysql:8.4
+    depends_on:
+      db:
+        condition: service_healthy
+      generate:
+        condition: service_completed_successfully
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-password}
+      MYSQL_DB: ${MYSQL_DB:-php_test}
+    volumes:
+      - ./laravel/database/sql:/sql:ro
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        {
+          echo "SET sql_mode='NO_ENGINE_SUBSTITUTION';"
+          cat /sql/seed.sql
+        } | MYSQL_PWD="$${MYSQL_PASSWORD}" mysql -h db -u root "$${MYSQL_DB}"
+        echo "Loaded seed.sql"
 
 volumes:
   vendor:
