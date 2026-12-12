@@ -1,0 +1,51 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./laravel:/var/www/html
+      - vendor:/var/www/html/vendor
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DB:-php_test}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_PASSWORD:-password}
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -f .env ]; then cp .env.example .env; fi
+        composer install --no-interaction --prefer-dist
+        if ! grep -Eq '^APP_KEY=.+$' .env; then php artisan key:generate; fi
+        chown -R www-data:www-data storage bootstrap/cache
+        php artisan migrate --force
+        exec apache2-foreground
+
+  db:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DB:-php_test}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-password}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_ROOT_PASSWORD}" mysql -h 127.0.0.1 -u root "$${MYSQL_DATABASE}" -e 'SELECT 1'
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  vendor:
+  mysql_data:
