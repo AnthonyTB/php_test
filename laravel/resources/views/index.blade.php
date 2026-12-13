@@ -2,12 +2,19 @@
 
 @section('title', 'Orders')
 
+@push('scripts')
+    @vite('resources/js/app.js')
+@endpush
+
 @section('content')
-    <ul>
+    <ul class="flex gap-2 mb-4 items-center justify-center w-full flex-wrap" role="tablist" data-tabs>
         @foreach ($tabs as $id => $tab)
-            <li>
-                <button type="button">
+            <li role="presentation">
+                <button id="{{ $id }}-tab" class="border-1 hover:cursor-pointer px-1 rounded-full aria-selected:border-green-500" type="button" role="tab"
+                    aria-controls="{{ $id }}"
+                    aria-selected="{{ $id === $activeTab ? 'true' : 'false' }}"                    >
                     {{ $tab['label'] }}
+                    <span>{{ $tab['orders']->count() }}</span>
                 </button>
             </li>
         @endforeach
@@ -15,23 +22,23 @@
 
     <div>
         @foreach ($tabs as $id => $tab)
-            <div>
+            <div id="{{ $id }}" role="tabpanel"
+                aria-labelledby="{{ $id }}-tab" @if ($id !== $activeTab) hidden @endif>
                 <div>
-                    <table>
+                    <table class="mx-auto max-w-[900px] border-collapse border border-gray-300">
                         <thead>
                             <tr>
-                                <th scope="col">Order</th>
-                                <th scope="col">Comments</th>
-                                <th scope="col">Expected ship date</th>
+                                <th scope="col" class="border border-gray-300 px-2 py-1 text-left">Order</th>
+                                <th scope="col" class="border border-gray-300 px-2 py-1 text-left">Comments</th>
+                                <th scope="col" class="border border-gray-300 px-2 py-1 text-left">Expected ship date</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($tab['orders'] as $order)
                                 <tr>
-                                    <td>{{ $order->orderid }}</td>
-                                    <td>{!! nl2br(e(trim($order->comments))) !!}</td>
-                                    <td>
-                                        <!-- dynamic rendering for if it has zero_date -->
+                                    <td class="border border-gray-300 px-2 py-1">{{ $order->orderid }}</td>
+                                    <td class="border border-gray-300 px-2 py-1">{!! nl2br(e(trim($order->comments))) !!}</td>
+                                    <td class="border border-gray-300 px-2 py-1">
                                         @if (str_starts_with($order->shipdate_expected, '0000-00-00'))
                                             <span>None</span>
                                         @else
@@ -41,7 +48,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3">No orders in this group.</td>
+                                    <td colspan="3" class="border border-gray-300 px-2 py-1">No orders in this group.</td>
                                 </tr>
                             @endforelse
                         </tbody>

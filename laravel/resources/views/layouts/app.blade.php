@@ -4,10 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>@yield('title', config('app.name', 'Laravel'))</title>
+        @stack('scripts')
+        @vite('resources/css/app.css')
     </head>
     <body>
         <nav data-bs-theme="dark">
-            <div>
+            <div class="text-3xl my-4 font-bold uppercase text-center">
                 <a href="{{ url('/') }}">{{ config('app.name', 'Laravel') }}</a>
             </div>
         </nav>
