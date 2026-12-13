@@ -19,6 +19,8 @@ services:
         condition: service_healthy
       seed:
         condition: service_completed_successfully
+      assets:
+        condition: service_completed_successfully
     command:
       - sh
       - -ec
@@ -29,6 +31,14 @@ services:
         chown -R www-data:www-data storage bootstrap/cache
         php artisan migrate --force
         exec apache2-foreground
+
+  assets:
+    image: node:22-slim
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./laravel:/app
+    command: ["sh", "-ec", "npm ci && npm run build"]
 
   db:
     image: mysql:8.4
